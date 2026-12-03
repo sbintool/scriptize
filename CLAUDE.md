@@ -1,6 +1,6 @@
 # 강의 대본 작성
 
-컴퓨터공학 강의 영상(한국어, 영어 용어 다수)을 받아 강의 대본을 만든다. 영어 용어는 강의자료 PDF의 표기에 맞춘다.
+컴퓨터공학 강의 영상(한국어 또는 영어, 한국어 강의에도 영어 용어 다수)을 받아 강의 대본을 만든다. 대본은 강의자가 말한 언어로 쓰고, 영어 용어는 강의자료 PDF의 표기에 맞춘다.
 
 ## 폴더 규칙
 
@@ -24,6 +24,7 @@ output/<과목>/<단원>/
 - 의존성은 uv로 관리한다. `uv add`를 사용하고 pip는 쓰지 않는다.
 - `uv run tools/transcribe.py --check input`: 매칭 검사만 수행
 - `uv run tools/transcribe.py input/<과목>/<단원>`: STT 실행. 이미 처리한 영상은 건너뛰고, 다시 하려면 `--force`
+- 인식 언어는 기본 자동 감지다 (`--language ko|en`으로 지정 가능). 언어를 잘못 고정하면 Whisper가 영어 발화를 한국어로 번역하거나 같은 단어를 반복하며 구간을 통째로 놓친다.
 - 백엔드는 자동 선택한다 (`--backend`로 강제 가능).
   - Apple Silicon: mlx-whisper (`mlx-community/whisper-large-v3-mlx`)
   - CUDA: faster-whisper float16. cuBLAS/cuDNN은 pip 패키지를 쓰고, 스크립트가 `LD_LIBRARY_PATH`를 설정한 뒤 재실행한다.

@@ -2,7 +2,7 @@
 
 컴퓨터공학 강의 영상으로 강의 대본을 만드는 도구.
 
-강의는 한국어로 진행되지만 영어 용어가 많이 나온다. 음성 인식(Whisper)만으로는 용어가 자주 틀리기 때문에, 강의자료 PDF에서 용어를 뽑아 두 단계에서 활용한다.
+강의는 한국어 또는 영어로 진행되고, 한국어 강의에도 영어 용어가 많이 나온다. 음성 인식(Whisper)만으로는 용어가 자주 틀리기 때문에, 강의자료 PDF에서 용어를 뽑아 두 단계에서 활용한다.
 
 1. **인식 단계**: PDF 용어를 Whisper에 힌트로 넣어 오인식을 줄인다.
 2. **정리 단계**: 인식 결과의 용어 표기를 PDF에 맞게 고친다.
@@ -75,6 +75,7 @@ uv run tools/transcribe.py input/운영체제
 |---|---|
 | `--backend auto\|mlx\|cuda\|cpu` | 엔진 선택. 기본값 auto: Apple Silicon → mlx, CUDA GPU → cuda, 그 외 → cpu |
 | `--model large-v3` | 모델. mlx는 `tiny`, `large-v3`, `large-v3-turbo` 또는 Hugging Face 저장소 이름 |
+| `--language auto\|ko\|en` | 인식 언어. 기본값 auto는 자동 감지. 실제 강의 언어와 다르게 고정하면 번역·반복 환각으로 구간을 놓친다 |
 | `--force` | 이미 처리한 영상도 다시 인식 |
 | `--max-terms 80` | Whisper 힌트로 넣을 PDF 용어 개수 |
 

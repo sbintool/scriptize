@@ -14,6 +14,7 @@
   uv run tools/transcribe.py --check input               # 매칭 검사만
 
 백엔드는 자동 선택: Apple Silicon → mlx-whisper, CUDA GPU → faster-whisper(cuda), 그 외 → cpu
+언어는 기본 자동 감지. 강의 언어를 알면 --language ko|en 으로 지정한다.
 """
 
 from __future__ import annotations
@@ -201,9 +202,10 @@ def pick_backend(choice: str) -> str:
 
 
 class Transcriber:
-    def __init__(self, backend: str, model: str):
+    def __init__(self, backend: str, model: str, language: str | None = None):
         self.backend = backend
         self.model_name = model
+        self.language = language  # None이면 자동 감지
         self._model = None
 
     def __call__(self, audio, terms: str) -> list[dict]:
@@ -219,13 +221,14 @@ class Transcriber:
             self._model = WhisperModel(self.model_name, device=self.backend, compute_type=compute)
         segments, info = self._model.transcribe(
             audio,
-            language="ko",
+            language=self.language,
             beam_size=5,
             vad_filter=True,
             vad_parameters={"min_silence_duration_ms": 500},
             condition_on_previous_text=False,  # 긴 강의에서 반복 환각 방지
             hotwords=terms,  # 매 구간마다 PDF 용어를 힌트로 제공
         )
+        print(f"  감지 언어: {info.language} ({info.language_probability:.2f})")
         out = []
         for s in segments:
             out.append({"start": s.start, "end": s.end, "text": s.text})
@@ -244,7 +247,7 @@ class Transcriber:
         result = mlx_whisper.transcribe(
             audio,
             path_or_hf_repo=repo,
-            language="ko",
+            language=self.language,
             initial_prompt=terms,
             condition_on_previous_text=True,
             word_timestamps=True,
@@ -285,6 +288,7 @@ def main() -> None:
     ap.add_argument("--model", default="large-v3", help="faster-whisper 모델명, mlx는 MLX_REPOS 키 또는 HF 저장소")
     ap.add_argument("--backend", default="auto", choices=["auto", "mlx", "cuda", "cpu"])
     ap.add_argument("--max-terms", type=int, default=80)
+    ap.add_argument("--language", default="auto", help="인식 언어 (예: ko, en). 기본 auto는 자동 감지")
     args = ap.parse_args()
     if sys.platform != "darwin":
         ensure_cuda_libs()  # 출력 전에 재실행해야 로그가 두 번 찍히지 않는다
@@ -313,10 +317,10 @@ def main() -> None:
         return
 
     backend = pick_backend(args.backend)
-    print(f"\n백엔드: {backend} / 모델: {args.model}")
+    print(f"\n백엔드: {backend} / 모델: {args.model} / 언어: {args.language}")
     if backend == "cpu":
         print("  ! GPU를 찾지 못해 CPU로 실행합니다. large-v3는 매우 느릴 수 있습니다.")
-    run = Transcriber(backend, args.model)
+    run = Transcriber(backend, args.model, None if args.language == "auto" else args.language)
 
     for unit in units:
         out_raw = unit.out / "raw"
